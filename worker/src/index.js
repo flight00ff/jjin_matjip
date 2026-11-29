@@ -35,7 +35,11 @@ async function searchRestaurant(env, place, menu) {
       include_raw_content: false
     })
   });
-  if (!result.ok) throw new Error("웹 검색 서비스에 연결하지 못했습니다.");
+  if (!result.ok) {
+    const detail = (await result.text()).slice(0, 300);
+    console.error("Tavily search failed", result.status, detail);
+    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}): ${detail}`);
+  }
   const data = await result.json();
   return (data.results || []).map((item, index) => ({
     sourceId: `${place.id}-${index + 1}`,
