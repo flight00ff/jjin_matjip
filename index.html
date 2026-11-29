@@ -147,7 +147,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  let activePagination=null, activeKeyword='', activeOptions=null, resultSeen=new Set(), resultTotal=0,searchSessionId=0;
  const SAVED_KEY='jjin_matjip_saved_v1';
  // Configure this with the deployed Cloudflare Worker URL (see FREE_RATING_SETUP.md).
- const EVALUATOR_API_URL='';
+ const EVALUATOR_API_URL='https://jjin-matjip-rater.jjin-matjip-rater.workers.dev';
  let savedPlaces=[];let savedMode=false;let resultItems=[];let savedMarkers=[];let selectedId=null,activePlace=null,activePlacePos=null,detailOpen=false;
  try{savedPlaces=JSON.parse(localStorage.getItem(SAVED_KEY)||'[]');if(!Array.isArray(savedPlaces))savedPlaces=[];savedPlaces.forEach(x=>x.rating=null);localStorage.setItem(SAVED_KEY,JSON.stringify(savedPlaces));}catch(e){savedPlaces=[];}
  function persistSaved(){try{localStorage.setItem(SAVED_KEY,JSON.stringify(savedPlaces));}catch(e){showStatus('기기 저장 공간에 접근할 수 없어 찜 목록을 저장하지 못했습니다.');}}
