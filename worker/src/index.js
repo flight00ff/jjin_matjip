@@ -16,29 +16,42 @@ function response(data, status = 200, origin = "*") {
   });
 }
 
-async function searchRestaurant(env, place, menu) {
-  const query = [place.name, place.address, menu, "맛 후기 재방문"].filter(Boolean).join(" ");
-  const result = await fetch("https://api.tavily.com/search", {
+async function tavilyRequest(env, query, localized) {
+  const body = {
+    query,
+    topic: "general",
+    search_depth: "basic",
+    max_results: 6,
+    include_answer: false,
+    include_raw_content: false
+  };
+  if (localized) {
+    body.country = "south korea";
+    body.language = "ko";
+  }
+  return fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       "authorization": `Bearer ${env.TAVILY_API_KEY}`
     },
-    body: JSON.stringify({
-      query,
-      topic: "general",
-      country: "south korea",
-      language: "ko",
-      search_depth: "basic",
-      max_results: 6,
-      include_answer: false,
-      include_raw_content: false
-    })
+    body: JSON.stringify(body)
   });
+}
+
+async function searchRestaurant(env, place, menu) {
+  const query = [place.name, place.address, menu, "맛 후기 재방문"].filter(Boolean).join(" ");
+  let result = await tavilyRequest(env, query, true);
+  if (!result.ok && result.status === 400) {
+    const rejectedBody = (await result.text()).slice(0, 300);
+    console.warn("Tavily rejected locale filters; retrying without them", rejectedBody);
+    result = await tavilyRequest(env, query, false);
+  }
   if (!result.ok) {
     const detail = (await result.text()).slice(0, 300);
-    console.error("Tavily search failed", result.status, detail);
-    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}): ${detail}`);
+    const requestId = result.headers.get("x-request-id") || result.headers.get("cf-ray") || "";
+    console.error("Tavily search failed", result.status, detail, requestId);
+    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}): ${detail || "검색 요청을 거절했습니다."}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
   }
   const data = await result.json();
   return (data.results || []).map((item, index) => ({
