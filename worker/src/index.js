@@ -12,6 +12,16 @@ function tavilyApiKey(env) {
     .trim();
 }
 
+function tavilyKeyShape(env) {
+  const key = tavilyApiKey(env);
+  return {
+    length: key.length,
+    expectedPrefix: key.startsWith("tvly-"),
+    printableAscii: /^[\x20-\x7E]*$/.test(key),
+    containsWhitespace: /\s/.test(key)
+  };
+}
+
 function response(data, status = 200, origin = "*") {
   return new Response(JSON.stringify(data), {
     status,
@@ -79,7 +89,7 @@ async function searchRestaurant(env, place, menu, verifyAuthOnError = false) {
       const egressCheck = await fetch("https://example.com", { cache: "no-store" });
       egressInfo = `${egressCheck.status}/${egressCheck.headers.get("server") || "없음"}`;
     }
-    console.error("Tavily search failed", result.status, detail, requestId, contentType, responseInfo, "usage", authInfo, "no auth", noAuthInfo, "egress", egressInfo);
+    console.error("Tavily search failed", result.status, detail, requestId, contentType, responseInfo, "key shape", tavilyKeyShape(env), "usage", authInfo, "no auth", noAuthInfo, "egress", egressInfo);
     throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 키 요청 ${authInfo}, 키 없는 요청 ${noAuthInfo}, 일반 연결 ${egressInfo}, 응답 ${contentType}, 서버 ${responseInfo.server}, 길이 ${responseInfo.length}, CF ${responseInfo.ray}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
   }
   const data = await result.json();
