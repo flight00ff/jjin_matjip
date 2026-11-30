@@ -24,7 +24,7 @@ async function tavilyRequest(env, query) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "authorization": `Bearer ${env.TAVILY_API_KEY}`
+      "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}`
     },
     body: JSON.stringify(body)
   });
@@ -37,7 +37,7 @@ async function searchRestaurant(env, place, menu) {
     const detail = (await result.text()).slice(0, 500);
     const requestId = result.headers.get("x-request-id") || result.headers.get("cf-ray") || "";
     const contentType = result.headers.get("content-type") || "없음";
-    const keyFormat = env.TAVILY_API_KEY.startsWith("tvly-") ? "정상" : "예상 형식 아님";
+    const keyFormat = env.TAVILY_API_KEY.trim().startsWith("tvly-") ? "정상" : "예상 형식 아님";
     console.error("Tavily search failed", result.status, detail, requestId, contentType, keyFormat);
     throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 키 형식 ${keyFormat}, 응답 ${contentType}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
   }
