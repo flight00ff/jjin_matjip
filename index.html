@@ -42,6 +42,8 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 .resultCode{flex:0 0 24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#2775c7;color:#fff;font-size:12px;font-weight:700}.result.selected{background:#f2f7fd}.result .resultMain{display:flex;gap:9px;min-width:0}.result .resultText{min-width:0}.detailBack{display:block;background:transparent;color:#326b9f;padding:2px 0 9px;font-size:12px}.savePlaceBtn{background:#fee500;color:#242424}
 .layout{gap:0}.mapbox{flex:1 1 auto;min-height:160px}.results{flex:0 0 34%;min-height:150px;max-height:75%;padding:0 12px 8px;overflow-y:auto}.resultsResizeHandle{height:20px;margin:0 -12px 2px;display:grid;place-items:center;position:sticky;top:0;z-index:4;background:#fff;border-top:1px solid #e5e8eb;border-bottom:1px solid #edf0f2;cursor:ns-resize;touch-action:none;user-select:none}.resultsResizeHandle span{width:38px;height:4px;border-radius:4px;background:#c5cbd1}.resultsResizeHandle:hover span{background:#85919c}.resultsResizeHandle:focus-visible{outline:2px solid #2878c8;outline-offset:-2px}
 .resultsResizeHandle{flex:0 0 20px}.estimatedRating{display:inline-block;margin:4px 0 0;color:#b77900;font-size:12px;font-weight:700}
+.mapPlaceName{display:block;margin-top:5px;max-width:150px;padding:2px 6px;border:1px solid #d9dee5;border-radius:5px;background:#fff;color:#303943;font:600 11px/1.35 -apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px #0002;pointer-events:none}
+.mapPlaceName.selected{border-color:#318bd3;color:#1769aa;font-weight:700;box-shadow:0 1px 4px #0003}
 
 </style>
 </head>
@@ -143,12 +145,12 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
   const h=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
   return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
  }
- let resultMarkers=[];
+ let resultMarkers=[],resultNameLabels=[];
  let activePagination=null, activeKeyword='', activeOptions=null, resultSeen=new Set(), resultTotal=0,searchSessionId=0;
  const SAVED_KEY='jjin_matjip_saved_v1';
  // Configure this with the deployed Cloudflare Worker URL (see FREE_RATING_SETUP.md).
  const EVALUATOR_API_URL='https://jjin-matjip-rater.jjin-matjip-rater.workers.dev';
- let savedPlaces=[];let savedMode=false;let resultItems=[];let savedMarkers=[];let selectedId=null,activePlace=null,activePlacePos=null,detailOpen=false;
+ let savedPlaces=[];let savedMode=false;let resultItems=[];let savedMarkers=[],savedNameLabels=[];let selectedId=null,activePlace=null,activePlacePos=null,detailOpen=false;
  try{savedPlaces=JSON.parse(localStorage.getItem(SAVED_KEY)||'[]');if(!Array.isArray(savedPlaces))savedPlaces=[];savedPlaces.forEach(x=>x.rating=null);localStorage.setItem(SAVED_KEY,JSON.stringify(savedPlaces));}catch(e){savedPlaces=[];}
  function persistSaved(){try{localStorage.setItem(SAVED_KEY,JSON.stringify(savedPlaces));}catch(e){showStatus('기기 저장 공간에 접근할 수 없어 찜 목록을 저장하지 못했습니다.');}}
  function isSaved(id){return savedPlaces.some(x=>x.id===String(id));}
@@ -181,9 +183,10 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
    });
  }
  function renderResultRows(){const host=$('resultsList');host.innerHTML='';resultItems.forEach(({p,d,rating},index)=>appendResultRow(p,d,index,rating));}
- function refreshMarkers(){resultMarkers.forEach(m=>m.setMap(null));resultMarkers=[];savedMarkers.forEach(m=>m.setMap(null));savedMarkers=[];
-  if(savedMode){savedPlaces.forEach((item,index)=>{if(!Number.isFinite(item.x)||!Number.isFinite(item.y))return;const pos=new kakao.maps.LatLng(item.y,item.x),selected=placeId(item)===selectedId;const marker=new kakao.maps.Marker({position:pos,map:map,image:placeMarkerImage(index,ratingText(item.rating),true,selected),zIndex:selected?10000:index});savedMarkers.push(marker);kakao.maps.event.addListener(marker,'click',()=>selectRestaurant(item,pos));});}
-  else{resultItems.forEach(({p,rating},index)=>{const pos=new kakao.maps.LatLng(p.y,p.x);const saved=isSaved(placeId(p)),selected=placeId(p)===selectedId;const marker=new kakao.maps.Marker({position:pos,map:map,image:placeMarkerImage(index,ratingText(rating),saved,selected),zIndex:selected?10000:index});resultMarkers.push(marker);kakao.maps.event.addListener(marker,'click',()=>selectRestaurant(p,pos));});}
+ function makeNameLabel(name,pos,selected){const node=document.createElement('div');node.className='mapPlaceName'+(selected?' selected':'');node.textContent=name||'이름 없는 식당';return new kakao.maps.CustomOverlay({position:pos,content:node,xAnchor:.5,yAnchor:0,zIndex:selected?9999:1,map:map});}
+ function refreshMarkers(){resultMarkers.forEach(m=>m.setMap(null));resultMarkers=[];resultNameLabels.forEach(o=>o.setMap(null));resultNameLabels=[];savedMarkers.forEach(m=>m.setMap(null));savedMarkers=[];savedNameLabels.forEach(o=>o.setMap(null));savedNameLabels=[];
+  if(savedMode){savedPlaces.forEach((item,index)=>{if(!Number.isFinite(item.x)||!Number.isFinite(item.y))return;const pos=new kakao.maps.LatLng(item.y,item.x),selected=placeId(item)===selectedId;const marker=new kakao.maps.Marker({position:pos,map:map,image:placeMarkerImage(index,ratingText(item.rating),true,selected),zIndex:selected?10000:index});savedMarkers.push(marker);savedNameLabels.push(makeNameLabel(item.place_name,pos,selected));kakao.maps.event.addListener(marker,'click',()=>selectRestaurant(item,pos));});}
+  else{resultItems.forEach(({p,rating},index)=>{const pos=new kakao.maps.LatLng(p.y,p.x);const saved=isSaved(placeId(p)),selected=placeId(p)===selectedId;const marker=new kakao.maps.Marker({position:pos,map:map,image:placeMarkerImage(index,ratingText(rating),saved,selected),zIndex:selected?10000:index});resultMarkers.push(marker);resultNameLabels.push(makeNameLabel(p.place_name,pos,selected));kakao.maps.event.addListener(marker,'click',()=>selectRestaurant(p,pos));});}
  }
  function savePlace(p){const id=placeId(p);if(isSaved(id))savedPlaces=savedPlaces.filter(x=>x.id!==id);else{const found=resultItems.find(x=>placeId(x.p)===id);const pos=new kakao.maps.LatLng(p.y,p.x);savedPlaces.unshift({id,place_name:p.place_name||'',category_name:p.category_name||'',road_address_name:p.road_address_name||'',address_name:p.address_name||'',phone:p.phone||'',place_url:p.place_url||'',x:Number(p.x),y:Number(p.y),rating:found?found.rating:null,savedAt:Date.now()});}persistSaved();refreshMarkers();if(!detailOpen)renderActiveList();else $('resultCount').textContent=savedMode?savedPlaces.length+'개':resultTotal+'곳 · '+radius+'km 이내';}
  function renderActiveList(){const host=$('resultsList');host.innerHTML='';$('resultsTitle').textContent=savedMode?'찜한 식당':'주변 식당';
@@ -233,7 +236,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  }
  function selectRestaurant(p,pos){const wasDetail=detailOpen;detailOpen=false;selectedId=placeId(p);activePlace=p;activePlacePos=pos;if(wasDetail){$('restaurantDetail').style.display='none';$('restaurantDetail').innerHTML='';$('resultsList').style.display='block';renderActiveList();}map.setCenter(pos);map.setLevel(3);refreshMarkers();document.querySelectorAll('.result').forEach(row=>row.classList.toggle('selected',row.dataset.placeId===selectedId));const row=Array.from(document.querySelectorAll('.result')).find(x=>x.dataset.placeId===selectedId);if(row)row.scrollIntoView({block:'nearest'});}
  function closeRestaurantDetail(){detailOpen=false;$('restaurantDetail').style.display='none';$('restaurantDetail').innerHTML='';$('resultsList').style.display='block';renderActiveList();refreshMarkers();}
- function clearResults(){searchSessionId++;detailOpen=false;activePlace=null;activePlacePos=null;selectedId=null;resultMarkers.forEach(m=>m.setMap(null));resultMarkers=[];savedMarkers.forEach(m=>m.setMap(null));savedMarkers=[];resultItems=[];resultSeen.clear();resultTotal=0;activePagination=null;$('resultsList').innerHTML='';$('resultsList').style.display='block';$('restaurantDetail').style.display='none';$('restaurantDetail').innerHTML='';$('moreResults').style.display='none';if(savedMode){savedMode=false;updateSavedToggle();}}
+ function clearResults(){searchSessionId++;detailOpen=false;activePlace=null;activePlacePos=null;selectedId=null;resultMarkers.forEach(m=>m.setMap(null));resultMarkers=[];resultNameLabels.forEach(o=>o.setMap(null));resultNameLabels=[];savedMarkers.forEach(m=>m.setMap(null));savedMarkers=[];savedNameLabels.forEach(o=>o.setMap(null));savedNameLabels=[];resultItems=[];resultSeen.clear();resultTotal=0;activePagination=null;$('resultsList').innerHTML='';$('resultsList').style.display='block';$('restaurantDetail').style.display='none';$('restaurantDetail').innerHTML='';$('moreResults').style.display='none';if(savedMode){savedMode=false;updateSavedToggle();}}
  function appendResultRow(p,dist,index,rating){
   const item=document.createElement('div');item.className='result'+(selectedId===placeId(p)?' selected':'');item.dataset.placeId=placeId(p);
   const left=document.createElement('div'),right=document.createElement('div'),main=document.createElement('div'),text=document.createElement('div');main.className='resultMain';text.className='resultText';
