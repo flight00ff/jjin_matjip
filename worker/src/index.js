@@ -27,7 +27,7 @@ function response(data, status = 200, origin = "*") {
 async function tavilyRequest(env, query) {
   // Keep the request to Tavily's documented minimum. Optional search fields
   // have changed over time and are unnecessary for collecting review evidence.
-  const body = { query };
+  const body = { query, search_depth: "basic", max_results: 4 };
   return fetch("https://api.tavily.com/search", {
     method: "POST",
     cache: "no-store",
@@ -56,7 +56,7 @@ async function searchRestaurant(env, place, menu) {
     sourceId: `${place.id}-${index + 1}`,
     title: item.title || "",
     url: item.url || "",
-    excerpt: String(item.content || "").slice(0, 1200),
+    excerpt: String(item.content || "").slice(0, 800),
     publishedDate: item.published_date || ""
   }));
 }
