@@ -30,16 +30,22 @@ async function tavilyRequest(env, query) {
   });
 }
 
-async function searchRestaurant(env, place, menu) {
+async function searchRestaurant(env, place, menu, verifyAuthOnError = false) {
   const query = [place.name, place.address, menu, "맛 후기 재방문"].filter(Boolean).join(" ");
   const result = await tavilyRequest(env, query);
   if (!result.ok) {
     const detail = (await result.text()).slice(0, 500);
     const requestId = result.headers.get("x-request-id") || result.headers.get("cf-ray") || "";
     const contentType = result.headers.get("content-type") || "없음";
-    const keyFormat = env.TAVILY_API_KEY.trim().startsWith("tvly-") ? "정상" : "예상 형식 아님";
-    console.error("Tavily search failed", result.status, detail, requestId, contentType, keyFormat);
-    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 키 형식 ${keyFormat}, 응답 ${contentType}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
+    let authStatus = "미확인";
+    if (verifyAuthOnError) {
+      const authCheck = await fetch("https://api.tavily.com/usage", {
+        headers: { "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}` }
+      });
+      authStatus = String(authCheck.status);
+    }
+    console.error("Tavily search failed", result.status, detail, requestId, contentType, "usage auth", authStatus);
+    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 키 인증 확인 ${authStatus}, 응답 ${contentType}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
   }
   const data = await result.json();
   return (data.results || []).map((item, index) => ({
@@ -120,12 +126,12 @@ export default {
       const evidence = [];
       for (let i = 0; i < places.length; i += SEARCH_BATCH_SIZE) {
         const batch = places.slice(i, i + SEARCH_BATCH_SIZE);
-        const searched = await Promise.all(batch.map(async place => ({
+        const searched = await Promise.all(batch.map(async (place, batchIndex) => ({
           id: place.id,
           name: place.name,
           address: place.address,
           category: place.category,
-          sources: await searchRestaurant(env, place, menu)
+          sources: await searchRestaurant(env, place, menu, i === 0 && batchIndex === 0)
         })));
         evidence.push(...searched);
       }
