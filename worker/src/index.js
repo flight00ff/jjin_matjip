@@ -24,6 +24,8 @@ async function tavilyRequest(env, query) {
     method: "POST",
     headers: {
       "content-type": "application/json",
+      "accept": "application/json",
+      "user-agent": "jjin-matjip-rater/1.0",
       "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}`
     },
     body: JSON.stringify(body)
@@ -40,7 +42,11 @@ async function searchRestaurant(env, place, menu, verifyAuthOnError = false) {
     let authStatus = "미확인";
     if (verifyAuthOnError) {
       const authCheck = await fetch("https://api.tavily.com/usage", {
-        headers: { "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}` }
+        headers: {
+          "accept": "application/json",
+          "user-agent": "jjin-matjip-rater/1.0",
+          "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}`
+        }
       });
       authStatus = String(authCheck.status);
     }
