@@ -3,6 +3,15 @@ const MAX_PLACES = 15;
 const SEARCH_BATCH_SIZE = 4;
 const EVALUATION_BATCH_SIZE = 5;
 
+function tavilyApiKey(env) {
+  return String(env.TAVILY_API_KEY || "")
+    .trim()
+    .replace(/^['"]|['"]$/g, "")
+    .trim()
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+}
+
 function response(data, status = 200, origin = "*") {
   return new Response(JSON.stringify(data), {
     status,
@@ -27,7 +36,7 @@ async function tavilyRequest(env, query) {
       "content-type": "application/json",
       "accept": "application/json",
       "user-agent": "jjin-matjip-rater/1.0",
-      "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}`
+      "authorization": `Bearer ${tavilyApiKey(env)}`
     },
     body: JSON.stringify(body)
   });
@@ -55,7 +64,7 @@ async function searchRestaurant(env, place, menu, verifyAuthOnError = false) {
         headers: {
           "accept": "application/json",
           "user-agent": "jjin-matjip-rater/1.0",
-          "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}`
+          "authorization": `Bearer ${tavilyApiKey(env)}`
         }
       });
       authInfo = `${authCheck.status}/${authCheck.headers.get("server") || "없음"}/${authCheck.headers.get("content-length") || "없음"}`;
