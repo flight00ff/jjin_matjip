@@ -36,8 +36,10 @@ async function searchRestaurant(env, place, menu) {
   if (!result.ok) {
     const detail = (await result.text()).slice(0, 500);
     const requestId = result.headers.get("x-request-id") || result.headers.get("cf-ray") || "";
-    console.error("Tavily search failed", result.status, detail, requestId);
-    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}): ${detail || "검색 요청을 거절했습니다."}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
+    const contentType = result.headers.get("content-type") || "없음";
+    const keyFormat = env.TAVILY_API_KEY.startsWith("tvly-") ? "정상" : "예상 형식 아님";
+    console.error("Tavily search failed", result.status, detail, requestId, contentType, keyFormat);
+    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 키 형식 ${keyFormat}, 응답 ${contentType}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
   }
   const data = await result.json();
   return (data.results || []).map((item, index) => ({
