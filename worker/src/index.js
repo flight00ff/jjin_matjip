@@ -133,7 +133,13 @@ async function evaluate(env, menu, evidence) {
       }
     })
   });
-  if (!result.ok) throw new Error("무료 평가 한도에 도달했거나 평가 서비스 오류가 발생했습니다.");
+  if (!result.ok) {
+    const detail = (await result.text()).slice(0, 700);
+    const key = String(env.GEMINI_API_KEY || "").trim();
+    const keyShape = { length: key.length, printableAscii: /^[\x20-\x7E]*$/.test(key), containsWhitespace: /\s/.test(key) };
+    console.error("Gemini evaluation failed", result.status, detail, "key shape", keyShape);
+    throw new Error(`Gemini 평가 실패 (HTTP ${result.status}): ${detail || "응답 본문 없음"}`);
+  }
   const data = await result.json();
   const text = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("");
   if (!text) throw new Error("평가 결과를 받지 못했습니다.");
