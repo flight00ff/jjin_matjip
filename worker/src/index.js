@@ -22,6 +22,7 @@ async function tavilyRequest(env, query) {
   const body = { query };
   return fetch("https://api.tavily.com/search", {
     method: "POST",
+    cache: "no-store",
     headers: {
       "content-type": "application/json",
       "accept": "application/json",
@@ -39,19 +40,26 @@ async function searchRestaurant(env, place, menu, verifyAuthOnError = false) {
     const detail = (await result.text()).slice(0, 500);
     const requestId = result.headers.get("x-request-id") || result.headers.get("cf-ray") || "";
     const contentType = result.headers.get("content-type") || "없음";
-    let authStatus = "미확인";
+    const responseInfo = {
+      server: result.headers.get("server") || "없음",
+      length: result.headers.get("content-length") || "없음",
+      ray: result.headers.get("cf-ray") || "없음",
+      date: result.headers.get("date") || "없음"
+    };
+    let authInfo = "미확인";
     if (verifyAuthOnError) {
       const authCheck = await fetch("https://api.tavily.com/usage", {
+        cache: "no-store",
         headers: {
           "accept": "application/json",
           "user-agent": "jjin-matjip-rater/1.0",
           "authorization": `Bearer ${env.TAVILY_API_KEY.trim()}`
         }
       });
-      authStatus = String(authCheck.status);
+      authInfo = `${authCheck.status}/${authCheck.headers.get("server") || "없음"}/${authCheck.headers.get("content-length") || "없음"}`;
     }
-    console.error("Tavily search failed", result.status, detail, requestId, contentType, "usage auth", authStatus);
-    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 키 인증 확인 ${authStatus}, 응답 ${contentType}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
+    console.error("Tavily search failed", result.status, detail, requestId, contentType, responseInfo, "usage", authInfo);
+    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 인증 확인 ${authInfo}, 응답 ${contentType}, 서버 ${responseInfo.server}, 길이 ${responseInfo.length}, CF ${responseInfo.ray}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
   }
   const data = await result.json();
   return (data.results || []).map((item, index) => ({
