@@ -47,6 +47,7 @@ async function searchRestaurant(env, place, menu, verifyAuthOnError = false) {
       date: result.headers.get("date") || "없음"
     };
     let authInfo = "미확인";
+    let egressInfo = "미확인";
     if (verifyAuthOnError) {
       const authCheck = await fetch("https://api.tavily.com/usage", {
         cache: "no-store",
@@ -57,9 +58,11 @@ async function searchRestaurant(env, place, menu, verifyAuthOnError = false) {
         }
       });
       authInfo = `${authCheck.status}/${authCheck.headers.get("server") || "없음"}/${authCheck.headers.get("content-length") || "없음"}`;
+      const egressCheck = await fetch("https://example.com", { cache: "no-store" });
+      egressInfo = `${egressCheck.status}/${egressCheck.headers.get("server") || "없음"}`;
     }
-    console.error("Tavily search failed", result.status, detail, requestId, contentType, responseInfo, "usage", authInfo);
-    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 인증 확인 ${authInfo}, 응답 ${contentType}, 서버 ${responseInfo.server}, 길이 ${responseInfo.length}, CF ${responseInfo.ray}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
+    console.error("Tavily search failed", result.status, detail, requestId, contentType, responseInfo, "usage", authInfo, "egress", egressInfo);
+    throw new Error(`Tavily 검색 실패 (HTTP ${result.status}, 인증 확인 ${authInfo}, 일반 연결 ${egressInfo}, 응답 ${contentType}, 서버 ${responseInfo.server}, 길이 ${responseInfo.length}, CF ${responseInfo.ray}): ${detail || "응답 본문 없음"}${requestId ? ` [요청 ID ${requestId}]` : ""}`);
   }
   const data = await result.json();
   return (data.results || []).map((item, index) => ({
