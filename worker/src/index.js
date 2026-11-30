@@ -1,7 +1,6 @@
 const MODEL = "gemini-3.5-flash-lite";
 const MAX_PLACES = 15;
 const SEARCH_BATCH_SIZE = 4;
-const EVALUATION_BATCH_SIZE = 5;
 
 function tavilyApiKey(env) {
   return String(env.TAVILY_API_KEY || "")
@@ -144,10 +143,7 @@ export default {
         })));
         evidence.push(...searched);
       }
-      const scored = [];
-      for (let i = 0; i < evidence.length; i += EVALUATION_BATCH_SIZE) {
-        scored.push(...await evaluate(env, menu, evidence.slice(i, i + EVALUATION_BATCH_SIZE)));
-      }
+      const scored = await evaluate(env, menu, evidence);
       const results = places.map(place => {
         const item = scored.find(result => result.id === place.id) || {};
         const validIds = new Set((evidence.find(row => row.id === place.id)?.sources || []).map(source => source.sourceId));
