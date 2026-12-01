@@ -63,8 +63,12 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 .quickTermName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .quickTermRow button{min-width:32px;padding:5px 7px;border:1px solid #e5e8eb;background:#f7f8f9;color:#46515d;font-size:12px}
 .quickTermRow button:disabled{opacity:.35;cursor:default}
-.searchBack{flex:0 0 34px;width:34px;height:40px;padding:0;background:transparent;color:#303943;font-size:28px;font-weight:400;line-height:1;border-radius:8px}
-.searchBack:hover{background:#f4f5f6}
+.searchModeToggle{flex:0 0 40px;width:40px;height:40px;padding:0;background:transparent!important;color:#333;border-radius:50%;display:grid;place-items:center}
+.searchModeToggle:hover{background:#f4f5f6!important}
+.searchModeToggle svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.searchModeToggle .iconBack{display:none}
+.searchPanel.expanded .searchModeToggle .iconMagnifier{display:none}
+.searchPanel.expanded .searchModeToggle .iconBack{display:block}
 .resultsResizeHandle{height:34px;cursor:ns-resize;touch-action:none}
 .resultsResizeHandle span{width:52px;height:5px}
 .resultsHead{min-height:44px;padding:0 2px 7px;cursor:ns-resize;touch-action:none;user-select:none}
@@ -79,9 +83,8 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 <div class="layout" id="layout">
  <section class="panel" id="searchPanel">
   <div class="searchMain">
-   <button id="searchBack" class="searchBack" type="button" aria-label="검색 메뉴에서 나가기" title="검색 메뉴에서 나가기">‹</button>
-   <input id="menuQuery" type="text" placeholder="메뉴 또는 음식 검색 (예: 평양냉면, 김치찌개)" aria-label="검색어">
-   <button id="searchBtn">검색</button>
+   <button id="searchModeToggle" class="searchModeToggle" type="button" aria-label="검색" title="검색"><svg class="iconMagnifier" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg><svg class="iconBack" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+   <input id="menuQuery" type="text" enterkeyhint="search" placeholder="메뉴 또는 음식 검색 (예: 평양냉면, 김치찌개)" aria-label="검색어">
   </div>
   <div class="searchOptions" id="searchOptions">
    
@@ -233,10 +236,11 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  }
  function updateSavedToggle(){const b=$('savedToggle');b.classList.toggle('active',savedMode);b.setAttribute('aria-pressed',String(savedMode));b.textContent=savedMode?'찜 보기 해제':'찜 보기';}
  $('savedToggle').onclick=()=>{savedMode=!savedMode;detailOpen=false;activePlace=null;activePlacePos=null;updateSavedToggle();$('restaurantDetail').style.display='none';$('resultsList').style.display='block';renderActiveList();refreshMarkers();};
- const searchPanel=$('searchPanel'), mainSearch=$('menuQuery');
- mainSearch.addEventListener('focus',()=>searchPanel.classList.add('expanded'));
- mainSearch.addEventListener('click',()=>searchPanel.classList.add('expanded'));
- $('searchBack').addEventListener('click',()=>{searchPanel.classList.remove('expanded');mainSearch.blur();});
+ const searchPanel=$('searchPanel'), mainSearch=$('menuQuery'), searchModeToggle=$('searchModeToggle');
+ function setSearchExpanded(expanded){searchPanel.classList.toggle('expanded',expanded);searchModeToggle.setAttribute('aria-label',expanded?'검색 메뉴에서 나가기':'검색');searchModeToggle.title=expanded?'검색 메뉴에서 나가기':'검색';}
+ mainSearch.addEventListener('focus',()=>setSearchExpanded(true));
+ mainSearch.addEventListener('click',()=>setSearchExpanded(true));
+ searchModeToggle.addEventListener('click',()=>{if(searchPanel.classList.contains('expanded')){setSearchExpanded(false);mainSearch.blur();}else{setSearchExpanded(true);mainSearch.focus();}});
  const QUICK_TERMS_KEY='jjin_matjip_quick_search_v1',DEFAULT_QUICK_TERMS=['쌀국수','마라탕','감자탕','제육','돈까스'];
  let quickTerms=DEFAULT_QUICK_TERMS.slice();
  try{const stored=localStorage.getItem(QUICK_TERMS_KEY);if(stored!==null){const parsed=JSON.parse(stored);if(Array.isArray(parsed))quickTerms=parsed.map(x=>String(x).trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,20);}}catch(e){}
@@ -245,7 +249,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  function renderQuickSearch(){
   const buttons=$('quickSearchButtons'),manage=$('quickTermManage');buttons.innerHTML='';manage.innerHTML='';
   quickTerms.forEach((term,index)=>{
-   const chip=document.createElement('button');chip.type='button';chip.className='quickSearchBtn';chip.dataset.term=term;chip.textContent=term;chip.setAttribute('aria-pressed','false');chip.onclick=()=>{$('menuQuery').value=term;updateQuickActive();$('searchBtn').click();};buttons.append(chip);
+   const chip=document.createElement('button');chip.type='button';chip.className='quickSearchBtn';chip.dataset.term=term;chip.textContent=term;chip.setAttribute('aria-pressed','false');chip.onclick=()=>{$('menuQuery').value=term;updateQuickActive();submitSearch();};buttons.append(chip);
    const row=document.createElement('div');row.className='quickTermRow';
    const name=document.createElement('span');name.className='quickTermName';name.textContent=term;row.append(name);
    const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='위로 이동';up.setAttribute('aria-label',term+' 위로 이동');up.disabled=index===0;up.onclick=()=>{[quickTerms[index-1],quickTerms[index]]=[quickTerms[index],quickTerms[index-1]];saveQuickTerms();renderQuickSearch();};row.append(up);
@@ -331,18 +335,18 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
    appendSearchPage(data,pagination);
   },{...activeOptions,page:page});
  }
- mainSearch.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('searchBtn').click();}});
+ mainSearch.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitSearch();}});
  $('moreResults').onclick=()=>{
   if(activePagination&&activePagination.hasNextPage){activePagination.nextPage();}
  };
- $('searchBtn').onclick=()=>{
+ function submitSearch(){
   if(!places){showStatus('카카오 장소 검색 기능이 초기화되지 않았습니다. 웹 도메인과 JavaScript 키 설정을 확인해 주세요.');return;}
   statusBox.style.display='none';clearResults();
   const menu=$('menuQuery').value.trim(),type=$('foodType').value;
   activeKeyword=menu||type;
   activeOptions={location:center,radius:radius*1000,sort:kakao.maps.services.SortBy.DISTANCE};
   runKeywordSearch(1);
- };
+ }
  
  updateSavedToggle();renderActiveList();
  } catch(err) {
