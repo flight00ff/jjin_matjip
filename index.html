@@ -75,6 +75,9 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 .resultsResizeHandle span{width:52px;height:5px}
 .resultsHead{min-height:44px;padding:0 2px 7px;cursor:ns-resize;touch-action:none;user-select:none}
 .resultsHead strong{font-size:14px}
+.results{display:flex;flex-direction:column;overflow:hidden}
+.resultsResizeHandle{position:static;top:auto;flex:0 0 34px}
+.resultsContent{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 
 </style>
 </head>
@@ -114,9 +117,11 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
   <div id="resultsResizeHandle" class="resultsResizeHandle" role="separator" aria-label="검색 결과 영역 크기 조절" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="800" aria-valuenow="260" tabindex="0"><span></span></div>
   <div id="quickSearchButtons" class="quickSearchButtons" aria-label="빠른 검색 메뉴"></div>
   <div id="resultsHead" class="resultsHead"><strong id="resultsTitle">주변 식당</strong><span class="meta" id="resultCount">검색 전</span></div>
-  <div id="restaurantDetail" class="detail" aria-live="polite"></div>
-  <div id="resultsList" class="meta">위 검색창을 눌러 메뉴를 입력하고 검색해 주세요.</div>
-  <button id="moreResults" class="moreResults" style="display:none">다음 검색 결과 불러오기</button>
+  <div id="resultsContent" class="resultsContent">
+   <div id="restaurantDetail" class="detail" aria-live="polite"></div>
+   <div id="resultsList" class="meta">위 검색창을 눌러 메뉴를 입력하고 검색해 주세요.</div>
+   <button id="moreResults" class="moreResults" style="display:none">다음 검색 결과 불러오기</button>
+  </div>
 
  </section>
 </div>
@@ -346,7 +351,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  };
  function submitSearch(){
   if(!places){showStatus('카카오 장소 검색 기능이 초기화되지 않았습니다. 웹 도메인과 JavaScript 키 설정을 확인해 주세요.');return;}
-  setSearchExpanded(false);mainSearch.blur();resultsPanel.scrollTop=0;statusBox.style.display='none';clearResults();
+  setSearchExpanded(false);mainSearch.blur();$('resultsContent').scrollTop=0;statusBox.style.display='none';clearResults();
   const menu=$('menuQuery').value.trim(),type=$('foodType').value;
   activeKeyword=menu||type;
   activeOptions={location:center,radius:radius*1000,sort:kakao.maps.services.SortBy.DISTANCE};
