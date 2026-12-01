@@ -63,11 +63,11 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 .quickTermName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .quickTermRow button{min-width:32px;padding:5px 7px;border:1px solid #e5e8eb;background:#f7f8f9;color:#46515d;font-size:12px}
 .quickTermRow button:disabled{opacity:.35;cursor:default}
-.searchMain{gap:0}
-.searchMain input{padding:12px 8px!important}
-.searchModeToggle{flex:0 0 32px;width:32px;height:40px;padding:0;background:transparent!important;color:#333;border-radius:0;display:grid;place-items:center}
+.searchMain{height:50px;gap:0}
+.searchMain input{height:40px;padding:12px 8px!important;line-height:normal}
+.searchModeToggle{flex:0 0 32px;width:32px;height:40px;padding:0;background:transparent!important;color:#333;border-radius:0;display:grid;place-items:center;line-height:0}
 .searchModeToggle:hover{background:#f4f5f6!important}
-.searchModeToggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.searchModeToggle svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .searchModeToggle .iconBack{display:none}
 #searchPanel.expanded .searchModeToggle .iconMagnifier{display:none}
 #searchPanel.expanded .searchModeToggle .iconBack{display:block}
@@ -85,7 +85,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 <div class="layout" id="layout">
  <section class="panel" id="searchPanel">
   <div class="searchMain">
-   <button id="searchModeToggle" class="searchModeToggle" type="button" aria-label="검색" aria-expanded="false" title="검색"><svg class="iconMagnifier" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg><svg class="iconBack" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+   <button id="searchModeToggle" class="searchModeToggle" type="button" aria-label="검색" aria-expanded="false" title="검색"><svg class="iconMagnifier" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg><svg class="iconBack" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg></button>
    <input id="menuQuery" type="text" enterkeyhint="search" placeholder="메뉴 또는 음식 검색 (예: 평양냉면, 김치찌개)" aria-label="검색어">
   </div>
   <div class="searchOptions" id="searchOptions">
