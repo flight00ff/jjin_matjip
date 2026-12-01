@@ -142,7 +142,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  centerMarker=new kakao.maps.Marker({position:center,draggable:true,map:map});
  circle=new kakao.maps.Circle({center:center,radius:radius*1000,strokeWeight:2,strokeColor:'#2878c8',strokeOpacity:.8,fillColor:'#5aa2e8',fillOpacity:.10,map:map});
  const layoutBox=$('layout'), resultsPanel=$('resultsPanel'), resizeHandle=$('resultsResizeHandle');
- let resizeHeight=0, resizeFrame=0;
+ let resizeHeight=0, resizeFrame=0,resizeDrag=null;
  function scheduleMapRelayout(){if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;const viewCenter=map.getCenter();map.relayout();map.setCenter(viewCenter);});}
  function resizeLimits(){const h=layoutBox.clientHeight;return {min:150,max:Math.max(150,Math.min(h-160,Math.round(h*.72)))};}
  function setResultsHeight(height){const limits=resizeLimits();resizeHeight=Math.max(limits.min,Math.min(limits.max,height));resultsPanel.style.flex='0 0 '+resizeHeight+'px';resizeHandle.setAttribute('aria-valuemax',String(limits.max));resizeHandle.setAttribute('aria-valuenow',String(Math.round(resizeHeight)));scheduleMapRelayout();}
@@ -150,9 +150,9 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  window.addEventListener('resize',scheduleMapRelayout);
  try{const savedHeight=Number(localStorage.getItem('jjin_matjip_results_height_v1'));if(savedHeight>0)setResultsHeight(savedHeight);}catch(e){}
  const resizeTargets=[resizeHandle,$('resultsHead')];
- function startResultsResize(e){e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);}
- function moveResultsResize(e){if(!e.currentTarget.hasPointerCapture(e.pointerId))return;setResultsHeight(layoutBox.getBoundingClientRect().bottom-e.clientY);}
- function endResultsResize(e){if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);try{localStorage.setItem('jjin_matjip_results_height_v1',String(Math.round(resizeHeight)));}catch(err){}}
+ function startResultsResize(e){e.preventDefault();resizeDrag={pointerId:e.pointerId,startY:e.clientY,startHeight:resultsPanel.getBoundingClientRect().height,target:e.currentTarget};e.currentTarget.setPointerCapture(e.pointerId);}
+ function moveResultsResize(e){if(!resizeDrag||resizeDrag.pointerId!==e.pointerId)return;setResultsHeight(resizeDrag.startHeight+resizeDrag.startY-e.clientY);}
+ function endResultsResize(e){if(!resizeDrag||resizeDrag.pointerId!==e.pointerId)return;if(resizeDrag.target.hasPointerCapture(e.pointerId))resizeDrag.target.releasePointerCapture(e.pointerId);resizeDrag=null;try{localStorage.setItem('jjin_matjip_results_height_v1',String(Math.round(resizeHeight)));}catch(err){}}
  resizeTargets.forEach(target=>{target.addEventListener('pointerdown',startResultsResize);target.addEventListener('pointermove',moveResultsResize);target.addEventListener('pointerup',endResultsResize);target.addEventListener('pointercancel',endResultsResize);});
  resizeHandle.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();const current=resizeHeight||resultsPanel.getBoundingClientRect().height;setResultsHeight(current+(e.key==='ArrowUp'?30:-30));try{localStorage.setItem('jjin_matjip_results_height_v1',String(Math.round(resizeHeight)));}catch(err){}});
  function updateCenter(pos,label){
