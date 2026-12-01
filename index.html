@@ -240,7 +240,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  function setSearchExpanded(expanded){searchPanel.classList.toggle('expanded',expanded);searchModeToggle.setAttribute('aria-label',expanded?'검색 메뉴에서 나가기':'검색');searchModeToggle.title=expanded?'검색 메뉴에서 나가기':'검색';}
  mainSearch.addEventListener('focus',()=>setSearchExpanded(true));
  mainSearch.addEventListener('click',()=>setSearchExpanded(true));
- searchModeToggle.addEventListener('click',()=>{if(searchPanel.classList.contains('expanded')){setSearchExpanded(false);mainSearch.blur();}else{setSearchExpanded(true);mainSearch.focus();}});
+ searchModeToggle.addEventListener('click',()=>{if(searchPanel.classList.contains('expanded')){setSearchExpanded(false);mainSearch.blur();}else if(mainSearch.value.trim()){submitSearch();}else{setSearchExpanded(true);mainSearch.focus();}});
  const QUICK_TERMS_KEY='jjin_matjip_quick_search_v1',DEFAULT_QUICK_TERMS=['쌀국수','마라탕','감자탕','제육','돈까스'];
  let quickTerms=DEFAULT_QUICK_TERMS.slice();
  try{const stored=localStorage.getItem(QUICK_TERMS_KEY);if(stored!==null){const parsed=JSON.parse(stored);if(Array.isArray(parsed))quickTerms=parsed.map(x=>String(x).trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,20);}}catch(e){}
