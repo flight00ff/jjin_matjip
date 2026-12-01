@@ -341,7 +341,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  };
  function submitSearch(){
   if(!places){showStatus('카카오 장소 검색 기능이 초기화되지 않았습니다. 웹 도메인과 JavaScript 키 설정을 확인해 주세요.');return;}
-  statusBox.style.display='none';clearResults();
+  setSearchExpanded(false);mainSearch.blur();resultsPanel.scrollTop=0;statusBox.style.display='none';clearResults();
   const menu=$('menuQuery').value.trim(),type=$('foodType').value;
   activeKeyword=menu||type;
   activeOptions={location:center,radius:radius*1000,sort:kakao.maps.services.SortBy.DISTANCE};
