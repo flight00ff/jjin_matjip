@@ -63,6 +63,12 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 .quickTermName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .quickTermRow button{min-width:32px;padding:5px 7px;border:1px solid #e5e8eb;background:#f7f8f9;color:#46515d;font-size:12px}
 .quickTermRow button:disabled{opacity:.35;cursor:default}
+.searchBack{flex:0 0 34px;width:34px;height:40px;padding:0;background:transparent;color:#303943;font-size:28px;font-weight:400;line-height:1;border-radius:8px}
+.searchBack:hover{background:#f4f5f6}
+.resultsResizeHandle{height:34px;cursor:ns-resize;touch-action:none}
+.resultsResizeHandle span{width:52px;height:5px}
+.resultsHead{min-height:44px;padding:0 2px 7px;cursor:ns-resize;touch-action:none;user-select:none}
+.resultsHead strong{font-size:14px}
 
 </style>
 </head>
@@ -73,6 +79,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 <div class="layout" id="layout">
  <section class="panel" id="searchPanel">
   <div class="searchMain">
+   <button id="searchBack" class="searchBack" type="button" aria-label="검색 메뉴에서 나가기" title="검색 메뉴에서 나가기">‹</button>
    <input id="menuQuery" type="text" placeholder="메뉴 또는 음식 검색 (예: 평양냉면, 김치찌개)" aria-label="검색어">
    <button id="searchBtn">검색</button>
   </div>
@@ -134,9 +141,11 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  function resizeLimits(){const h=layoutBox.clientHeight;return {min:150,max:Math.max(150,Math.min(h-160,Math.round(h*.72)))};}
  function setResultsHeight(height){const limits=resizeLimits();resizeHeight=Math.max(limits.min,Math.min(limits.max,height));resultsPanel.style.flex='0 0 '+resizeHeight+'px';resizeHandle.setAttribute('aria-valuemax',String(limits.max));resizeHandle.setAttribute('aria-valuenow',String(Math.round(resizeHeight)));if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;kakao.maps.event.trigger(map,'resize');map.setCenter(center);});}
  try{const savedHeight=Number(localStorage.getItem('jjin_matjip_results_height_v1'));if(savedHeight>0)setResultsHeight(savedHeight);}catch(e){}
- resizeHandle.addEventListener('pointerdown',e=>{e.preventDefault();resizeHandle.setPointerCapture(e.pointerId);});
- resizeHandle.addEventListener('pointermove',e=>{if(!resizeHandle.hasPointerCapture(e.pointerId))return;setResultsHeight(layoutBox.getBoundingClientRect().bottom-e.clientY);});
- resizeHandle.addEventListener('pointerup',e=>{if(resizeHandle.hasPointerCapture(e.pointerId))resizeHandle.releasePointerCapture(e.pointerId);try{localStorage.setItem('jjin_matjip_results_height_v1',String(Math.round(resizeHeight)));}catch(err){}});
+ const resizeTargets=[resizeHandle,$('resultsHead')];
+ function startResultsResize(e){e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);}
+ function moveResultsResize(e){if(!e.currentTarget.hasPointerCapture(e.pointerId))return;setResultsHeight(layoutBox.getBoundingClientRect().bottom-e.clientY);}
+ function endResultsResize(e){if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);try{localStorage.setItem('jjin_matjip_results_height_v1',String(Math.round(resizeHeight)));}catch(err){}}
+ resizeTargets.forEach(target=>{target.addEventListener('pointerdown',startResultsResize);target.addEventListener('pointermove',moveResultsResize);target.addEventListener('pointerup',endResultsResize);target.addEventListener('pointercancel',endResultsResize);});
  resizeHandle.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();const current=resizeHeight||resultsPanel.getBoundingClientRect().height;setResultsHeight(current+(e.key==='ArrowUp'?30:-30));try{localStorage.setItem('jjin_matjip_results_height_v1',String(Math.round(resizeHeight)));}catch(err){}});
  function updateCenter(pos,label){
   center=pos;centerMarker.setPosition(pos);circle.setPosition(pos);
@@ -227,8 +236,7 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  const searchPanel=$('searchPanel'), mainSearch=$('menuQuery');
  mainSearch.addEventListener('focus',()=>searchPanel.classList.add('expanded'));
  mainSearch.addEventListener('click',()=>searchPanel.classList.add('expanded'));
- document.addEventListener('click',e=>{if(!searchPanel.contains(e.target))searchPanel.classList.remove('expanded');});
- $('searchBtn').addEventListener('click',()=>searchPanel.classList.remove('expanded'));
+ $('searchBack').addEventListener('click',()=>{searchPanel.classList.remove('expanded');mainSearch.blur();});
  const QUICK_TERMS_KEY='jjin_matjip_quick_search_v1',DEFAULT_QUICK_TERMS=['쌀국수','마라탕','감자탕','제육','돈까스'];
  let quickTerms=DEFAULT_QUICK_TERMS.slice();
  try{const stored=localStorage.getItem(QUICK_TERMS_KEY);if(stored!==null){const parsed=JSON.parse(stored);if(Array.isArray(parsed))quickTerms=parsed.map(x=>String(x).trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,20);}}catch(e){}
