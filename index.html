@@ -44,6 +44,25 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
 .resultsResizeHandle{flex:0 0 20px}.estimatedRating{display:inline-block;margin:4px 0 0;color:#b77900;font-size:12px;font-weight:700}
 .mapPlaceName{display:block;margin-top:0;max-width:160px;padding:0;border:0;border-radius:0;background:transparent;color:#222;font:500 11px/1.2 -apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 3px #fff;pointer-events:none}
 .mapPlaceName.selected{color:#1769aa;font-weight:700}
+.quickSearchButtons{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:1px 0 8px;margin:0 -1px 2px;flex:0 0 auto}
+.quickSearchButtons:empty{display:none}
+.quickSearchButtons::-webkit-scrollbar{display:none}
+.quickSearchBtn{flex:0 0 auto;padding:8px 13px;border:1px solid #e2e6ea;border-radius:18px;background:#fff;color:#303943;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 1px 3px #0000000d}
+.quickSearchBtn.active{border-color:#e3c900;background:#fee500;color:#242424}
+.quickManager{margin-top:12px;border-top:1px solid #edf0f2;padding-top:9px}
+.quickManager summary{cursor:pointer;font-size:12px;font-weight:700;color:#39434e;list-style:none}
+.quickManager summary::-webkit-details-marker{display:none}
+.quickManager summary:after{content:'▾';float:right;color:#7a838d}
+.quickManager[open] summary:after{content:'▴'}
+.quickManagerBody{padding-top:8px}
+.quickAddRow{display:flex;gap:6px;align-items:center}
+.quickAddRow input{flex:1;min-width:0;padding:8px 9px;font-size:13px}
+.quickAddRow button{padding:8px 12px;font-size:12px}
+.quickTermManage{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.quickTermRow{display:flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid #edf0f2;border-radius:8px;background:#fff}
+.quickTermName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.quickTermRow button{min-width:32px;padding:5px 7px;border:1px solid #e5e8eb;background:#f7f8f9;color:#46515d;font-size:12px}
+.quickTermRow button:disabled{opacity:.35;cursor:default}
 
 </style>
 </head>
@@ -69,11 +88,19 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
     <div><label for="foodType">음식 종류</label><select id="foodType"><option value="음식점">전체</option><option value="한식">한식</option><option value="중식">중식</option><option value="일식">일식</option><option value="양식">양식</option><option value="고기">고기</option><option value="해산물">해산물</option><option value="분식">분식</option><option value="국수">국수</option><option value="치킨">치킨</option><option value="디저트">디저트</option></select></div>
     <div><label for="priceRange">가격대</label><select id="priceRange"><option>무관</option><option>1만원 이하</option><option>1~2만원</option><option>2~3만원</option><option>3만원 이상</option></select></div>
    </div>
+   <details class="quickManager">
+    <summary>빠른 검색 버튼 관리</summary>
+    <div class="quickManagerBody">
+     <div class="quickAddRow"><input id="quickTermInput" type="text" maxlength="20" placeholder="추가할 메뉴 입력" aria-label="추가할 빠른 검색 메뉴"><button id="addQuickTerm" class="secondary" type="button">추가</button></div>
+     <div id="quickTermManage" class="quickTermManage" aria-label="빠른 검색 메뉴 순서와 삭제 관리"></div>
+    </div>
+   </details>
   </div>
  </section>
  <div class="mapbox" id="mapbox"><div id="map"></div><button id="savedToggle" class="mapSavedToggle" aria-pressed="false">찜 보기</button><button id="myLocation" class="mapLocation" aria-label="내 위치" title="내 위치"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg></button></div>
  <section class="results" id="resultsPanel">
   <div id="resultsResizeHandle" class="resultsResizeHandle" role="separator" aria-label="검색 결과 영역 크기 조절" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="800" aria-valuenow="260" tabindex="0"><span></span></div>
+  <div id="quickSearchButtons" class="quickSearchButtons" aria-label="빠른 검색 메뉴"></div>
   <div class="resultsHead"><strong id="resultsTitle">주변 식당</strong><span class="meta" id="resultCount">검색 전</span></div>
   <div id="restaurantDetail" class="detail" aria-live="polite"></div>
   <div id="resultsList" class="meta">위 검색창을 눌러 메뉴를 입력하고 검색해 주세요.</div>
@@ -202,6 +229,29 @@ body{background:#fff}.app{max-width:none;padding:8px;height:100dvh;gap:7px}.layo
  mainSearch.addEventListener('click',()=>searchPanel.classList.add('expanded'));
  document.addEventListener('click',e=>{if(!searchPanel.contains(e.target))searchPanel.classList.remove('expanded');});
  $('searchBtn').addEventListener('click',()=>searchPanel.classList.remove('expanded'));
+ const QUICK_TERMS_KEY='jjin_matjip_quick_search_v1',DEFAULT_QUICK_TERMS=['쌀국수','마라탕','감자탕','제육','돈까스'];
+ let quickTerms=DEFAULT_QUICK_TERMS.slice();
+ try{const stored=localStorage.getItem(QUICK_TERMS_KEY);if(stored!==null){const parsed=JSON.parse(stored);if(Array.isArray(parsed))quickTerms=parsed.map(x=>String(x).trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,20);}}catch(e){}
+ function saveQuickTerms(){try{localStorage.setItem(QUICK_TERMS_KEY,JSON.stringify(quickTerms));}catch(e){showStatus('빠른 검색 버튼을 이 기기에 저장하지 못했습니다.');}}
+ function updateQuickActive(){document.querySelectorAll('.quickSearchBtn').forEach(b=>{const active=b.dataset.term===$('menuQuery').value.trim();b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});}
+ function renderQuickSearch(){
+  const buttons=$('quickSearchButtons'),manage=$('quickTermManage');buttons.innerHTML='';manage.innerHTML='';
+  quickTerms.forEach((term,index)=>{
+   const chip=document.createElement('button');chip.type='button';chip.className='quickSearchBtn';chip.dataset.term=term;chip.textContent=term;chip.setAttribute('aria-pressed','false');chip.onclick=()=>{$('menuQuery').value=term;updateQuickActive();$('searchBtn').click();};buttons.append(chip);
+   const row=document.createElement('div');row.className='quickTermRow';
+   const name=document.createElement('span');name.className='quickTermName';name.textContent=term;row.append(name);
+   const up=document.createElement('button');up.type='button';up.textContent='↑';up.title='위로 이동';up.setAttribute('aria-label',term+' 위로 이동');up.disabled=index===0;up.onclick=()=>{[quickTerms[index-1],quickTerms[index]]=[quickTerms[index],quickTerms[index-1]];saveQuickTerms();renderQuickSearch();};row.append(up);
+   const down=document.createElement('button');down.type='button';down.textContent='↓';down.title='아래로 이동';down.setAttribute('aria-label',term+' 아래로 이동');down.disabled=index===quickTerms.length-1;down.onclick=()=>{[quickTerms[index],quickTerms[index+1]]=[quickTerms[index+1],quickTerms[index]];saveQuickTerms();renderQuickSearch();};row.append(down);
+   const remove=document.createElement('button');remove.type='button';remove.textContent='삭제';remove.title='삭제';remove.setAttribute('aria-label',term+' 삭제');remove.onclick=()=>{quickTerms.splice(index,1);saveQuickTerms();renderQuickSearch();};row.append(remove);manage.append(row);
+  });
+  if(!quickTerms.length){const empty=document.createElement('div');empty.className='meta';empty.textContent='등록된 빠른 검색 메뉴가 없습니다.';manage.append(empty);}
+  updateQuickActive();
+ }
+ function addQuickTerm(){const input=$('quickTermInput'),term=input.value.trim();if(!term)return;if(quickTerms.some(x=>x.toLocaleLowerCase()===term.toLocaleLowerCase())){showStatus('이미 등록된 빠른 검색 메뉴입니다.');return;}quickTerms.push(term);saveQuickTerms();renderQuickSearch();input.value='';}
+ $('addQuickTerm').addEventListener('click',addQuickTerm);
+ $('quickTermInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addQuickTerm();}});
+ mainSearch.addEventListener('input',updateQuickActive);
+ renderQuickSearch();
  function showRestaurantDetail(p,pos){
   map.setCenter(pos);map.setLevel(3);
   detailOpen=true;activePlace=p;activePlacePos=pos;selectedId=placeId(p);
